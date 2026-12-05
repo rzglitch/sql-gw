@@ -1,0 +1,53 @@
+services:
+  sqld:
+    image: ghcr.io/tursodatabase/libsql-server:latest
+    container_name: sql-gw-sqld
+    restart: unless-stopped
+    command:
+      - /bin/sqld
+      - --enable-namespaces
+      - --disable-default-namespace
+    environment:
+      SQLD_NODE: primary
+      SQLD_HTTP_LISTEN_ADDR: "0.0.0.0:8080"
+      SQLD_ADMIN_LISTEN_ADDR: "0.0.0.0:8081"
+      SQLD_AUTH_JWT_KEY_FILE: /etc/sqld/jwt_public.pem
+    ports:
+      # Bound strictly to loopback for local host development;
+      # in production with the `full` profile, remove host port bindings
+      # so only `sqld_internal` can reach port 8081.
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8081:8081"
+    volumes:
+      - sqld_data:/var/lib/sqld
+      - ./keys/jwt_public.pem:/etc/sqld/jwt_public.pem:ro
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q '200 OK'"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    profiles: ["full"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sql-gw-api
+    restart: unless-stopped
+    depends_on:
+      sqld:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      SQLD_HTTP_URL: http://sqld:8080
+      SQLD_ADMIN_URL: http://sqld:8081
+      JWT_PRIVATE_KEY_PATH: /etc/sql-gw/keys/jwt_private.pem
+      JWT_PUBLIC_KEY_PATH: /etc/sql-gw/keys/jwt_public.pem
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./keys:/etc/sql-gw/keys:ro
+
+volumes:
+  sqld_data:

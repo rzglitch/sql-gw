@@ -1,0 +1,32 @@
+{
+  "name": "sql-gw",
+  "version": "1.0.0",
+  "description": "High-concurrency multi-tenant SQL gateway backed by libSQL Server (sqld) namespaces and Ed25519 JWTs",
+  "type": "module",
+  "main": "dist/src/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/src/index.js",
+    "typecheck": "tsc --noEmit",
+    "generate-keys": "tsx scripts/generate-keys.ts"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@fastify/rate-limit": "^10.2.2",
+    "@libsql/client": "^0.14.0",
+    "dotenv": "^16.4.7",
+    "fastify": "^5.2.1",
+    "jose": "^6.0.10",
+    "lru-cache": "^11.0.2",
+    "undici": "^7.3.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.4",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.3"
+  }
+}
